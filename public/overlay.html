@@ -1,0 +1,95 @@
+<!-- 
+En OBS agrega Browser Source con URL:
+http://localhost:3000/overlay?token=TU_TOKEN
+(en producción será https://alerts.tu-dominio/overlay?token=...)
+-->
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>multistream-alert-hub</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #root {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            font-family: sans-serif;
+        }
+
+        .alert {
+            position: absolute;
+            left: 50%;
+            top: 20%;
+            transform: translateX(-50%);
+            padding: 16px 24px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            font-size: 28px;
+            opacity: 0;
+            animation: pop 3s ease forwards;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: translateX(-50%) translateY(-10px);
+                opacity: 0;
+            }
+
+            10% {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+
+            80% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateX(-50%) translateY(-10px);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+    <audio id="sfx" preload="auto" src=""></audio>
+    <script>
+    (function() {
+      const params = new URLSearchParams(location.search);
+      const token = params.get("token");
+      const wsProto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${wsProto}://${location.host}/alerts?token=${encodeURIComponent(token)}`);
+
+      ws.onmessage = (ev) => {
+        const evt = JSON.parse(ev.data);
+        showAlert(evt);
+      };
+
+      function showAlert(evt) {
+        const root = document.getElementById('root');
+        const div = document.createElement('div');
+        div.className = 'alert';
+        const who = evt?.user?.name || "Someone";
+        const txt = `${evt.platform.toUpperCase()} — ${evt.type.toUpperCase()}: ${who}`;
+        div.textContent = txt;
+        root.appendChild(div);
+        setTimeout(() => root.removeChild(div), 3000);
+      }
+    })();
+    </script>
+</body>
+
+</html>
